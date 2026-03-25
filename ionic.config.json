@@ -1,0 +1,7 @@
+{
+  "name": "belApp",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
