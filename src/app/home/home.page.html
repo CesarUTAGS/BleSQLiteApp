@@ -1,20 +1,32 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
     <ion-title>
-      Blank
+      ESP32 BLE
     </ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content>
+  <ion-button expand="full" (click)="scan()">
+    Escanear Dispositivos
+  </ion-button>
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>Start with Ionic <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a></p>
-  </div>
+  <ion-list>
+    <ion-item *ngFor="let d of devices" (click)="connect(d)" button detail="true">
+      <ion-label>
+        <h2>{{ d.localName || d.device.name || 'Dispositivo sin nombre' }}</h2>
+        <p>{{ d.device.deviceId }}</p>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+  <canvas id="myChart"></canvas>
+  <ion-button expand="full" color="tertiary" (click)="loadTempReport()">
+    Reporte de Temperatura
+  </ion-button>
+  <ion-button expand="full" color="tertiary" (click)="loadHumReport()">
+    Reporte de Humedad
+  </ion-button>
+  <p></p>
 </ion-content>
+
