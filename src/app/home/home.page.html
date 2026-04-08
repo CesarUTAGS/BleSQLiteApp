@@ -1,32 +1,164 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>
-      ESP32 BLE
-    </ion-title>
-  </ion-toolbar>
-</ion-header>
+<ng-container *ngIf="!isLoggedIn">
+  <ion-header>
+    <ion-toolbar color="primary">
+      <ion-title>{{ isRegistering ? 'Crear Cuenta' : 'Iniciar Sesión' }}</ion-title>
+    </ion-toolbar>
+  </ion-header>
 
-<ion-content>
-  <ion-button expand="full" (click)="scan()">
-    Escanear Dispositivos
-  </ion-button>
-
-  <ion-list>
-    <ion-item *ngFor="let d of devices" (click)="connect(d)" button detail="true">
-      <ion-label>
-        <h2>{{ d.localName || d.device.name || 'Dispositivo sin nombre' }}</h2>
-        <p>{{ d.device.deviceId }}</p>
-      </ion-label>
+  <ion-content class="ion-padding">
+    <ion-item>
+      <ion-label position="stacked">Correo Electrónico</ion-label>
+      <ion-input type="email" [(ngModel)]="email"></ion-input>
     </ion-item>
-  </ion-list>
+    
+    <ion-item>
+      <ion-label position="stacked">Contraseña</ion-label>
+      <ion-input type="password" [(ngModel)]="password"></ion-input>
+    </ion-item>
 
-  <canvas id="myChart"></canvas>
-  <ion-button expand="full" color="tertiary" (click)="loadTempReport()">
-    Reporte de Temperatura
-  </ion-button>
-  <ion-button expand="full" color="tertiary" (click)="loadHumReport()">
-    Reporte de Humedad
-  </ion-button>
-  <p></p>
-</ion-content>
+    <p [ngStyle]="{'color': loginError.includes('exitoso') ? 'green' : 'var(--ion-color-danger)'}" *ngIf="loginError">
+      {{loginError}}
+    </p>
 
+    <ng-container *ngIf="!isRegistering">
+      <ion-button expand="block" class="ion-margin-top" (click)="authenticate()">
+        INGRESAR
+      </ion-button>
+      <ion-button expand="block" fill="clear" color="medium" (click)="toggleRegister()">
+        ¿No tienes cuenta? Regístrate
+      </ion-button>
+    </ng-container>
+
+    <ng-container *ngIf="isRegistering">
+      <ion-button expand="block" color="success" class="ion-margin-top" (click)="registerUser()">
+        REGISTRARME
+      </ion-button>
+      <ion-button expand="block" fill="clear" color="medium" (click)="toggleRegister()">
+        Volver a Iniciar Sesión
+      </ion-button>
+    </ng-container>
+  </ion-content>
+</ng-container>
+
+
+<ng-container *ngIf="isLoggedIn">
+  
+  <ion-menu contentId="main-content" type="overlay">
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>Menú</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content>
+      <ion-list>
+        <ion-menu-toggle auto-hide="false">
+          <ion-item button (click)="changeView(1)">
+            <ion-label>Escaneo de Dispositivos</ion-label>
+          </ion-item>
+          <ion-item button (click)="changeView(2)">
+            <ion-label>Gráficas en Tiempo Real</ion-label>
+          </ion-item>
+          <ion-item button (click)="changeView(3)">
+            <ion-label>Historial de Humedad</ion-label>
+          </ion-item>
+          <ion-item button (click)="changeView(4)">
+            <ion-label>Historial de Temperatura</ion-label>
+          </ion-item>
+          <ion-item button (click)="changeView(5)">
+            <ion-label>Historial de Gráfica de Humedad</ion-label>
+          </ion-item>
+          <ion-item button (click)="changeView(6)">
+            <ion-label>Historial de Gráfica de Temperatura</ion-label>
+          </ion-item>
+          
+          <ion-item button color="danger" (click)="logout()">
+            <ion-label>Cerrar Sesión</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+      </ion-list>
+    </ion-content>
+  </ion-menu>
+
+  <div class="ion-page" id="main-content">
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-menu-button></ion-menu-button>
+        </ion-buttons>
+        <ion-title>Final APP</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+      
+      <div *ngIf="currentView === 1">
+        <ion-button expand="block" color="primary" (click)="scan()">
+          ESCANEAR DISPOSITIVOS
+        </ion-button>
+        
+        <ion-list *ngIf="devices.length > 0">
+          <ion-item button *ngFor="let d of devices" (click)="connect(d)">
+            <ion-label>{{ d.device.name || 'Dispositivo' }} ({{ d.device.deviceId }})</ion-label>
+          </ion-item>
+        </ion-list>
+      </div>
+
+      <div *ngIf="currentView === 2">
+        <canvas id="rtTempChart"></canvas>
+        <canvas id="rtHumChart"></canvas>
+      </div>
+
+      <div *ngIf="currentView === 3">
+        <ion-list>
+          <ion-list-header>
+            <ion-label><strong>Historial de Humedad</strong></ion-label>
+          </ion-list-header>
+          
+          <ion-item *ngFor="let item of historial">
+            <ion-icon name="water-outline" slot="start" color="tertiary"></ion-icon>
+            <ion-label>
+              <h2>Humedad: {{ item.humedad }}%</h2>
+              <p>Fecha: {{ item.fecha }}</p>
+              <p>Registro ID: {{ item.id }}</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item *ngIf="historial.length === 0">
+            <ion-label color="medium">No hay datos registrados aún.</ion-label>
+          </ion-item>
+        </ion-list>
+      </div>
+
+      <div *ngIf="currentView === 4">
+        <ion-list>
+          <ion-list-header>
+            <ion-label><strong>Historial de Temperatura</strong></ion-label>
+          </ion-list-header>
+          
+          <ion-item *ngFor="let item of historial">
+            <ion-icon name="thermometer-outline" slot="start" color="danger"></ion-icon>
+            <ion-label>
+              <h2>Temperatura: {{ item.temperatura }}°C</h2>
+              <p>Fecha: {{ item.fecha }}</p>
+              <p>Registro ID: {{ item.id }}</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item *ngIf="historial.length === 0">
+            <ion-label color="medium">No hay datos registrados aún.</ion-label>
+          </ion-item>
+        </ion-list>
+      </div>
+
+      <div *ngIf="currentView === 5">
+        <canvas id="statsHumChart"></canvas>
+      </div>
+
+      <div *ngIf="currentView === 6">
+        <canvas id="statsTempChart"></canvas>
+      </div>
+
+    </ion-content>
+  </div>
+</ng-container>
